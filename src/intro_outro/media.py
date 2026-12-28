@@ -152,6 +152,9 @@ def probe(source):
 
 
 def decode(source, start, seconds, options, verbose=False):
+    # Some HLS demuxers seek in transport-stream time, including a nonzero
+    # initial timestamp. Seek early and trim on the rebased presentation clock.
+    seek = max(0, start - 8)
     return command(
         "ffmpeg",
         [
@@ -162,7 +165,9 @@ def decode(source, start, seconds, options, verbose=False):
             "-xerror",
             "-threads",
             "1",
-            *(["-ss", f"{start:.6f}"] if start > 0 else []),
+            "-copyts",
+            "-start_at_zero",
+            *(["-noaccurate_seek", "-ss", f"{seek:.6f}"] if seek > 0 else []),
             *inputs(source),
             "-t",
             f"{seconds + (0.5 if verbose else 0):.6f}",
@@ -184,6 +189,8 @@ def audio(source, start, seconds):
         [
             "-map",
             "0:a:0",
+            "-af",
+            f"atrim=start={start:.6f}:end={start + seconds:.6f},asetpts=PTS-{start:.6f}/TB",
             "-ac",
             "1",
             "-ar",
@@ -208,7 +215,10 @@ def video(source, start, seconds):
             "-map",
             "0:v:0",
             "-vf",
-            f"trim=duration={seconds:.6f},scale={WIDTH}:{HEIGHT}:flags=area,format=gray,showinfo",
+            (
+                f"trim=start={start:.6f}:end={start + seconds:.6f},setpts=PTS-{start:.6f}/TB,"
+                f"scale={WIDTH}:{HEIGHT}:flags=area,format=gray,showinfo"
+            ),
             "-fps_mode",
             "passthrough",
             "-frames:v",
@@ -234,15 +244,19 @@ def video(source, start, seconds):
 
 
 def thumbnail(source, t):
+    t = max(t, 0)
     raw, _ = decode(
         source,
-        max(t, 0),
+        t,
         0.5,
         [
             "-map",
             "0:v:0",
             "-vf",
-            "scale=320:180:force_original_aspect_ratio=decrease",
+            (
+                f"trim=start={t:.6f}:end={t + 0.5:.6f},setpts=PTS-{t:.6f}/TB,"
+                "scale=320:180:force_original_aspect_ratio=decrease"
+            ),
             "-frames:v",
             "1",
             "-c:v",

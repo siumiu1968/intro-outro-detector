@@ -164,7 +164,8 @@ class EndToEnd(TestCase):
                     for ep in self.eps[:2]
                 ]
                 report = scan(urls)
-                self.assert_cuts(report, 0.16)
+                self.assert_cuts(report, 0.085)
+                self.assertTrue(media.thumbnail(urls[0].source, 8.25).startswith(b"\xff\xd8"))
                 self.assertNotIn("private", json.dumps(report))
             finally:
                 server.shutdown()

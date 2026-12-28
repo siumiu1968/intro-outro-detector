@@ -12,6 +12,8 @@ For example, in the generated demo, episode 1 starts its opening at 8 seconds. E
 
 FFprobe reads the duration. For duration `D`, the detector decodes `W = min(420 s, 0.45 × D)` at each end. It searches the first window only for an opening and the last only for an ending. These windows cannot overlap. Content in the middle is outside the search.
 
+For each seek the decoder preserves presentation timestamps, shifts the media origin to zero and starts up to eight seconds early. It trims the decoded data to the requested interval on that clock. This keeps a transport stream’s nonzero starting timestamp out of the cut times.
+
 Local input uses a file-only protocol list. Network input uses FFmpeg's HTTP, HTTPS, TCP and TLS protocols. Use a finished, seekable HLS media playlist with stable timestamps. For adaptive streams, pass one rendition per episode. Streams without a known duration are rejected. HLS segment boundaries, audio encoder delay and initial timestamps can shift the reported time relative to another container. Treat a remux as a different edition until you check it.
 
 ## 2. Build the audio fingerprint
