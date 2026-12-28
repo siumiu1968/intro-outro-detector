@@ -40,6 +40,7 @@ def fingerprint(pcm):
     spectrum = np.log(1e-7 + np.add.reduceat(power[:, : n // 2], edges[:-1], axis=1))
     shape = spectrum - spectrum.mean(axis=1, keepdims=True)
     delta = shape - np.roll(shape, 3, axis=0)
+    delta[:3] = 0  # The start of a window has no earlier context.
     features = unit(np.column_stack((unit(shape), 0.85 * unit(delta))))
     features[np.mean(frames * frames, axis=1) < 1e-8] = 0
     return features.astype("f")

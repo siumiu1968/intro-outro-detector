@@ -63,6 +63,4 @@ class BrowserTests(TestCase):
 
     def test_upload_truncation(self):
         with TemporaryDirectory() as tmp, self.assertRaises(web.media.MediaError):
-            web.receive(
-                {"X-Episodes": '[[".mp4",2],[".mp4",3]]'}, BytesIO(b"abc"), Path(tmp), 5
-            )
+            web.receive({"X-Episodes": '[[".mp4",2],[".mp4",3]]'}, BytesIO(b"abc"), Path(tmp), 5)

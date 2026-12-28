@@ -107,6 +107,8 @@ def generate(directory, count=2, variant=None):
         for idx in range(count):
             op, ed = INTRO[idx], OUTRO[idx]
             op_len, ed_len, length = 40, 42, LENGTH
+            if variant == "edges":
+                op, ed = 0, length - ed_len
             if variant == "series":
                 op_len, ed_len, length = 12, 165, 480
                 ed += 175

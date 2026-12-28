@@ -113,6 +113,13 @@ class EndToEnd(TestCase):
             result = scan(self.eps[:2])
         self.assertEqual(result["episodes"][0]["opening"]["reasons"], ["video_unavailable"])
 
+    def test_episode_boundaries(self):
+        with TemporaryDirectory() as tmp:
+            report = scan(demo.generate(tmp, variant="edges"))
+            for row in report["episodes"]:
+                self.assertAlmostEqual(row["opening"]["start"], 0, delta=0.085)
+                self.assertAlmostEqual(row["ending"]["end"], row["duration"], delta=0.085)
+
     def test_tv_short_titles_long_credits(self):
         with TemporaryDirectory() as tmp:
             self.assert_cuts(scan(demo.generate(tmp, variant="series")), 0.085, True)

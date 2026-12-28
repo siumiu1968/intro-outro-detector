@@ -40,6 +40,7 @@ def inputs(source):
         return [
             "-protocol_whitelist",
             "http,https,tcp,tls",
+            *(["-tls_verify", "1"] if url.scheme.lower() == "https" else []),
             "-rw_timeout",
             "15000000",
             "-format_whitelist",
@@ -241,7 +242,7 @@ def thumbnail(source, t):
             "-map",
             "0:v:0",
             "-vf",
-            "scale=320:-2",
+            "scale=320:180:force_original_aspect_ratio=decrease",
             "-frames:v",
             "1",
             "-c:v",

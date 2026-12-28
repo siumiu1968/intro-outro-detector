@@ -76,6 +76,9 @@ def preview(report, episodes):
 
 
 class LocalServer(ThreadingHTTPServer):
+    # Let the active request leave its temporary directory on a normal Ctrl+C.
+    daemon_threads = False
+
     def __init__(self, port=0):
         super().__init__(("127.0.0.1", port), Handler)
         self.host = f"127.0.0.1:{self.server_port}"

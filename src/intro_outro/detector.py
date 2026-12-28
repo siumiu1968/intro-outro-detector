@@ -18,7 +18,7 @@ def compare(a, b, left, right, durations, kind):
         result.append(
             {
                 "peer": peer,
-                "audio": [round(t, 3), round(t + match.duration, 3)],
+                "audio": [round(float(t), 3), round(float(t + match.duration), 3)],
                 "similarity": match.similarity,
             }
         )
