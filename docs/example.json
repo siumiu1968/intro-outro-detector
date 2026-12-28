@@ -5,11 +5,11 @@
   "episodes": [
     {
       "id": "E01",
-      "duration": 180.0,
+      "duration": 180,
       "opening": {
         "state": "proposed",
-        "start": 8.0,
-        "end": 48.0,
+        "start": 8,
+        "end": 48,
         "checks": [
           {
             "peer": "E02",
@@ -18,17 +18,21 @@
               48.1
             ],
             "similarity": 0.982,
+            "boundaries": {
+              "start": "similar",
+              "end": "similar"
+            },
             "frames": [
-              8.0,
-              48.0
+              8,
+              48
             ]
           }
         ]
       },
       "ending": {
         "state": "proposed",
-        "start": 126.0,
-        "end": 168.0,
+        "start": 126,
+        "end": 168,
         "checks": [
           {
             "peer": "E02",
@@ -37,9 +41,13 @@
               168.1
             ],
             "similarity": 0.981,
+            "boundaries": {
+              "start": "similar",
+              "end": "similar"
+            },
             "frames": [
-              126.0,
-              168.0
+              126,
+              168
             ]
           }
         ]
@@ -47,11 +55,11 @@
     },
     {
       "id": "E02",
-      "duration": 180.0,
+      "duration": 180,
       "opening": {
         "state": "proposed",
-        "start": 14.0,
-        "end": 54.0,
+        "start": 14,
+        "end": 54,
         "checks": [
           {
             "peer": "E01",
@@ -60,17 +68,21 @@
               54.1
             ],
             "similarity": 0.982,
+            "boundaries": {
+              "start": "similar",
+              "end": "similar"
+            },
             "frames": [
-              14.0,
-              54.0
+              14,
+              54
             ]
           }
         ]
       },
       "ending": {
         "state": "proposed",
-        "start": 131.0,
-        "end": 173.0,
+        "start": 131,
+        "end": 173,
         "checks": [
           {
             "peer": "E01",
@@ -79,9 +91,13 @@
               173.1
             ],
             "similarity": 0.981,
+            "boundaries": {
+              "start": "similar",
+              "end": "similar"
+            },
             "frames": [
-              131.0,
-              173.0
+              131,
+              173
             ]
           }
         ]
