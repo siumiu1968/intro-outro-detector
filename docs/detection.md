@@ -46,11 +46,13 @@ The outer half-second on either side is left to the picture check. Three consecu
 
 A frame needs visible contrast and a mean absolute brightness difference under 14 on a 0–255 scale. At least three consecutive matching frames establish a stable run. From the first stable frame to the end of the last run, more than 7% unmatched frames or a continuous gap of at least 0.6 seconds triggers review. A motion check rejects near-static title cards. The picture edges must stay within two seconds of the audio estimate. The boundary times from both directions must agree with the audio offset within 0.2 seconds.
 
+The detector also checks each end separately. Anchored to the audio alignment, it compares frames 0.25, 0.50 and 0.75 seconds inside each audio edge. This catches changed shots that would otherwise shorten the matching picture run. If it found a verified run, it also compares its first and last included frames on each video's own clock. A mean difference of 14 or more counts as `different`. If a sample is missing or either image has brightness standard deviation below 9, the pair cannot establish a match. Differences take precedence over uncertainty. `similar` means all samples passed, not pixel identity. Recompression, fades or an edit very close to the boundary can change the result.
+
 Times are seconds from the start of the corresponding playable file. `start` is the first retained matching frame. `end` is exclusive, the first frame after the retained run, or the media duration at the end of the file. Millisecond formatting does not guarantee millisecond accuracy. A 24 fps frame alone spans about 42 ms.
 
 ## 6. Combine evidence and review
 
-[Decision logic](../src/intro_outro/detector.py) evaluates all distinct pairs. Two episodes give one comparison each. With three or more episodes, each proposal needs at least two peers. A failed check among the detected matches keeps the result in review. If verified starts or ends differ by more than 0.5 seconds, the detector also withholds the suggestion. Otherwise it selects an observed pair of boundaries closest to the median.
+[Decision logic](../src/intro_outro/detector.py) evaluates all distinct pairs. Each proposed interval must pass against **every other video in that batch**. A partial match goes to review. When none of the other videos share audio, the state is `no_match`. Separate batches help when a series changes its theme. If verified starts or ends differ by more than 0.5 seconds, the detector also withholds the suggestion. Otherwise it selects an observed pair of boundaries closest to the median.
 
 | JSON field | Interpretation |
 |---|---|
@@ -59,8 +61,11 @@ Times are seconds from the start of the corresponding playable file. `start` is 
 | `opening`, `ending` | Independent objects with `state` and a `checks` list |
 | `start`, `end` | Only present on `proposed` entries. Review the half-open interval `[start, end)` before use |
 | `checks[].peer`, `audio`, `similarity` | Comparison episode, rough audio interval and mean descriptor similarity |
+| `checks[].boundaries.start` and `.end` | Separate `similar`, `different` or `uncertain` results at the two ends. Omitted if video comparison was never reached. A rejected run may still have audio-aligned samples |
 | `checks[].frames` or `reason` | Frame boundaries for a passing pair, or why the check failed |
 | `reasons` | All reasons for a `review` state. A `no_match` has no checks |
+
+Inside previews show the first included frame and the last before the exclusive end. Outside previews show the previous and following frames when available. The audio envelope is display-only. It stays out of the exported report, as do the thumbnails. The two scanned windows are magnified when each covers less than 35% of a video. A break in the line marks omitted time.
 
 The browser displays an audio estimate from the first matching pair for a review row. Do not use `checks[].audio` as a fallback skip. Store reviewed markers separately, keyed by edition and episode. When updating a library, keep existing manual decisions and compare new reports before replacing anything.
 
@@ -74,6 +79,7 @@ After installation, run `python -m unittest discover -s tests -v`. [The tests](.
 | 12-second title and 165-second credits | Detect both durations without assuming a 90-second theme |
 | First frame and end of file | Keep zero and the media duration as valid boundaries |
 | Same sound, different picture | Flag the opening and retain the independent ending |
+| Only the opening or closing shot changes, with 3.5 seconds of offset | Flag the changed end and withhold the suggestion |
 | Added layer of sound | Hold the affected section for review |
 | Silence or unrelated noise | No shared interval |
 | Missing frame data, conflicting peers or a static picture | Withhold the proposed skip |

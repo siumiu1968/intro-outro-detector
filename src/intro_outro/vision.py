@@ -5,6 +5,52 @@ import numpy as np
 from .sound import runs
 
 
+def endpoint(frame, other):
+    """Compare visible structure, without treating two blank frames as evidence."""
+    if abs(frame.astype(np.int16) - other).mean() >= 14:
+        return "different"
+    if min(frame.std(), other.std()) < 9:
+        return "uncertain"
+    return "similar"
+
+
+def boundaries(left, right, match, lag, bounds):
+    """Check both ends independently of the longest stable picture run."""
+
+    def sample(data, t):
+        pts, pixels = data
+        index = np.argmin(abs(pts - t))
+        return pixels[index] if abs(pts[index] - t) <= 0.085 else None
+
+    def inside(data, span, end):
+        # end is exclusive. Recover the original PTS from the rounded milliseconds.
+        pts, pixels = data
+        index = np.searchsorted(pts, span[end] - 0.0005) - end
+        return pixels[index] if 0 <= index < len(pts) else None
+
+    results = {}
+    for end, name in enumerate(("start", "end")):
+        pairs = []
+        # Anchor these samples to the sound. Trimming to matching pictures alone
+        # can hide a changed shot over the beginning or end of the same theme.
+        for offset in (0.25, 0.50, 0.75):
+            t = match.duration - offset if end else offset
+            pairs.append((sample(left, match.left + t), sample(right, match.right + lag + t)))
+        if bounds:
+            pairs.append((inside(left, bounds[0], end), inside(right, bounds[1], end)))
+        votes = [
+            endpoint(a, b) if a is not None and b is not None else "uncertain" for a, b in pairs
+        ]
+        results[name] = (
+            "different"
+            if "different" in votes
+            else "uncertain"
+            if "uncertain" in votes
+            else "similar"
+        )
+    return results
+
+
 def edges(src, ref, delay, start, end, duration):
     pts, pixels = src
     other_pts, other = ref

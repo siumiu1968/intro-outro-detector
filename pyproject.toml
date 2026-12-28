@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "intro-outro-detector"
-version = "0.1.0"
-description = "Find TV, anime and web series openings and end credits in video files or HLS VOD with audio fingerprints and frame checks."
+version = "0.2.0"
+description = "Find intros and end credits in series and long-form videos. Compare local files or HLS VOD by audio and video, then export chapter times for review."
 requires-python = ">=3.10"
 readme = "README.md"
 license = "MIT"
@@ -24,7 +24,7 @@ Issues = "https://github.com/siumiu1968/intro-outro-detector/issues"
 packages = ["src/intro_outro"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/docs", "/README*.md", "/LICENSE", "/pyproject.toml"]
+include = ["/src", "/tests", "/docs", "/examples", "/README*.md", "/LICENSE", "/pyproject.toml"]
 
 [tool.ruff]
 line-length = 100

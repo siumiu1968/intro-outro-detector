@@ -50,8 +50,15 @@ def compare(a, b, left, right, durations, kind):
     except media.MediaError:
         return review("video_unavailable")
     bounds, reason = vision.verify(*frames, match, lag, durations)
+    evidence = vision.boundaries(*frames, match, lag, bounds)
+    for item in result:
+        item["boundaries"] = evidence
     if reason:
         return review(reason)
+    if "different" in evidence.values():
+        return review("boundary_mismatch")
+    if "uncertain" in evidence.values():
+        return review("unclear_boundary")
     for item, pair in zip(result, bounds):
         item["frames"] = list(pair)
     return result
@@ -77,8 +84,8 @@ def decide(checks, required):
     return result
 
 
-def scan(episodes, edition="default", progress=None):
-    """Return JSON-compatible evidence in seconds. Only proposed rows have start/end."""
+def scan(episodes, edition="default", progress=None, *, on_window=None):
+    """Return JSON evidence in seconds. on_window(id, part, window) can read decoded audio."""
     media.check_batch(episodes, edition)
     notify = progress or (lambda message: None)
     durations, windows, rows = [], [], []
@@ -90,6 +97,8 @@ def scan(episodes, edition="default", progress=None):
         for part, start in zip(PARTS, (0, duration - size)):
             pcm = media.audio(ep.source, start, size)
             pair[part] = sound.Window(start, pcm, sound.fingerprint(pcm))
+            if on_window:
+                on_window(ep.id, part, pair[part])
         for old, seconds in zip(windows, durations):
             if (
                 abs(seconds - duration) < 0.1
@@ -116,5 +125,5 @@ def scan(episodes, edition="default", progress=None):
                 rows[j][part].append(pair[1])
     for row in rows:
         for part in PARTS:
-            row[part] = decide(row[part], min(2, len(rows) - 1))
+            row[part] = decide(row[part], len(rows) - 1)
     return {"schema": 1, "edition": edition, "unit": "seconds", "episodes": rows}
