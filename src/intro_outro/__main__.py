@@ -23,8 +23,19 @@ def main(argv=None):
         cmd.add_argument(
             "-o", "--output", type=Path, help="write a new JSON file instead of stdout"
         )
+    ui = commands.add_parser("ui", help="launch the local review tool")
+    ui.add_argument(
+        "--port", type=int, default=0, help="loopback port (default: choose a free one)"
+    )
+    ui.add_argument(
+        "--no-open", action="store_true", help="print the address without opening a browser"
+    )
     args = parser.parse_args(argv)
     try:
+        if args.action == "ui":
+            from .web import serve
+
+            return serve(args.port, not args.no_open)
         if args.output and args.output.exists():
             parser.error("Output already exists. Choose a new path.")
         with TemporaryDirectory() as tmp:

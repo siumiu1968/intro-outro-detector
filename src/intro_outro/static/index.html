@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intro / Outro</title>
+<link href="/style.css" rel="stylesheet">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 36" width="40" height="30" aria-hidden="true">
+    <path d="M3 6 Q3 2 7 4 L27 16 Q30 18 27 20 L7 32 Q3 34 3 30Z" fill="#ff9666"/>
+    <path d="M20 4 L41 18 L20 32" fill="none" stroke="#6fe1cc" stroke-linejoin="round" stroke-width="5"/>
+  </svg>Intro / Outro</div>
+  <button id="lang" class="quiet" lang="zh-Hant">繁體中文</button>
+</header>
+<main>
+<section id="entry">
+  <h1 data-t="title"></h1>
+  <p data-t="guidance"></p>
+  <div id="sources">
+    <div class="modes" role="group" aria-label="Input">
+      <button id="files" aria-pressed="true" data-t="files"></button>
+      <button id="urls" aria-pressed="false" data-t="urls"></button>
+    </div>
+    <div id="local">
+      <input id="picker" type="file" hidden multiple accept=".mp4,.mov,.ts,.webm,.mkv">
+      <button id="drop">
+        <strong id="chosen"></strong>
+        <span>MP4, MOV, MKV, WebM, TS</span>
+      </button>
+      <ol id="filelist"></ol>
+    </div>
+    <div id="remote" hidden>
+      <label for="addresses" data-t="one"></label>
+      <textarea id="addresses" autocorrect="off" spellcheck="false" autocomplete="off" rows="4" placeholder="https://media.example.org/s01e01.m3u8&#10;https://media.example.org/s01e02.m3u8"></textarea>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div class="formbar">
+      <label for="edition" data-t="edition"></label>
+      <input type="text" id="edition" value="S01" maxlength="64" autocomplete="off" spellcheck="false">
+      <button class="primary" id="scan" data-t="scan" disabled></button>
+    </div>
+  </div>
+  <div id="examples"><button id="demo" data-t="demo"></button><span data-t="sample"></span></div>
+  <p class="error" role="alert" id="error"></p>
+</section>
+<section id="busy" hidden>
+  <h1 data-t="working"></h1>
+  <progress aria-label="Scanning"></progress>
+  <p id="phase" role="status"></p>
+</section>
+<section id="review" hidden>
+  <div class="titlebar"><h1 data-t="review"></h1>
+    <div class="actions"><button id="back" data-t="restart"></button><button id="save" class="primary" data-t="save"></button></div>
+  </div>
+  <div id="tracks" role="group" aria-label="Episodes"></div>
+  <div class="inspect">
+    <h2 id="current"></h2>
+    <div class="modes" role="group" aria-label="Frames">
+      <button id="inside" data-t="inside" aria-pressed="true"></button>
+      <button id="outside" data-t="outside" aria-pressed="false"></button>
+    </div>
+  </div>
+  <div id="cuts"></div>
+  <p class="hint" id="caption"></p>
+</section>
+</main>
+</body>
+</html>
