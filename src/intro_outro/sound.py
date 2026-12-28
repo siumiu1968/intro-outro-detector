@@ -57,7 +57,8 @@ def offsets(a, b):
     votes = np.zeros(len(a) + len(b), dtype=int)
     for row in range(0, len(a), 512):
         pos = np.arange(row, min(row + 512, len(a)), 4)
-        matrix = a[pos] @ b.T
+        # Direct pairwise dot products avoid launching a BLAS thread pool per tile.
+        matrix = np.einsum("ik,jk->ij", a[pos], b, optimize=False)
         target = matrix.argmax(axis=1)
         strong = matrix[np.arange(len(pos)), target] > 0.65
         np.add.at(votes, pos[strong] - target[strong] + len(b), 1)
