@@ -50,8 +50,15 @@ def compare(a, b, left, right, durations, kind):
     except media.MediaError:
         return review("video_unavailable")
     bounds, reason = vision.verify(*frames, match, lag, durations)
+    evidence = vision.boundaries(*frames, match, lag, bounds)
+    for item in result:
+        item["boundaries"] = evidence
     if reason:
         return review(reason)
+    if "different" in evidence.values():
+        return review("boundary_mismatch")
+    if "uncertain" in evidence.values():
+        return review("unclear_boundary")
     for item, pair in zip(result, bounds):
         item["frames"] = list(pair)
     return result
@@ -116,5 +123,5 @@ def scan(episodes, edition="default", progress=None):
                 rows[j][part].append(pair[1])
     for row in rows:
         for part in PARTS:
-            row[part] = decide(row[part], min(2, len(rows) - 1))
+            row[part] = decide(row[part], len(rows) - 1)
     return {"schema": 1, "edition": edition, "unit": "seconds", "episodes": rows}

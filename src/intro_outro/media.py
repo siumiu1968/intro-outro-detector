@@ -142,11 +142,11 @@ def probe(source):
         duration = float(meta["format"]["duration"])
         if not {"audio", "video"} <= {s["codec_type"] for s in meta["streams"]}:
             raise ValueError
-        if not 60 <= duration <= 7200:
+        if not np.isfinite(duration) or duration < 60:
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise MediaError(
-            "Use seekable video with audio and a known duration of 1 to 120 minutes."
+            "Use seekable video with audio and a known duration of at least one minute."
         ) from None
     return duration
 
@@ -243,19 +243,27 @@ def video(source, start, seconds):
     return start + pts, np.frombuffer(raw, np.uint8).reshape(len(pts), -1)
 
 
-def thumbnail(source, t):
-    t = max(t, 0)
+def thumbnail(source, t, *, before=False):
+    # Cut times are rounded to milliseconds. Include the frame at the cut
+    # on the right, and strictly exclude it when reading the preceding frame.
+    edge = max(t - 0.0005, 0)
+    start = max(0, edge - 0.5) if before else edge
+    end = edge if before else edge + 0.5
+    if end <= start:
+        return b""
     raw, _ = decode(
         source,
-        t,
-        0.5,
+        start,
+        end - start,
         [
             "-map",
             "0:v:0",
             "-vf",
             (
-                f"trim=start={t:.6f}:end={t + 0.5:.6f},setpts=PTS-{t:.6f}/TB,"
-                "scale=320:180:force_original_aspect_ratio=decrease"
+                f"trim=start={start:.6f}:end={end:.6f},"
+                "scale=320:180:force_original_aspect_ratio=decrease,"
+                + ("reverse," if before else "")
+                + "setpts=PTS-STARTPTS"
             ),
             "-frames:v",
             "1",
