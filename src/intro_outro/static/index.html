@@ -3,30 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Intro / Outro</title>
+<meta name="theme-color" content="#07122c">
+<title>Intro / Outro Detector</title>
 <link href="/style.css" rel="stylesheet">
 <script src="/app.js" defer></script>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><div class="starfield"></div><i></i><i></i><i></i></div>
 <header>
-  <div class="brand"><svg viewBox="0 0 48 36" width="40" height="30" aria-hidden="true">
-    <path d="M3 6 Q3 2 7 4 L27 16 Q30 18 27 20 L7 32 Q3 34 3 30Z" fill="#ff9666"/>
-    <path d="M20 4 L41 18 L20 32" fill="none" stroke="#6fe1cc" stroke-linejoin="round" stroke-width="5"/>
-  </svg>Intro / Outro</div>
-  <button id="lang" class="quiet" lang="zh-Hant">繁體中文</button>
+  <div class="brand"><svg viewBox="0 0 66 52" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="dawn" x1="8" y1="49" x2="42" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#ffbd7e"/><stop offset=".43" stop-color="#ff6997"/><stop offset="1" stop-color="#ca86ff"/></linearGradient>
+      <linearGradient id="night" x1="53" y1="6" x2="25" y2="46" gradientUnits="userSpaceOnUse"><stop stop-color="#77fff0"/><stop offset=".45" stop-color="#43c8ff"/><stop offset="1" stop-color="#8e8aff"/></linearGradient>
+    </defs>
+    <g transform="skewX(-14) translate(6 0)">
+      <path d="M6 33V19M15 40V12M24 46V6" stroke="url(#dawn)" stroke-linecap="round" stroke-width="7"/>
+      <path fill="url(#night)" fill-rule="evenodd" d="M31 7Q31 1 37 4L61 21Q68 26 61 31L37 48Q31 51 31 45Z M40 17V35L53 26Z"/>
+    </g>
+  </svg><span>Intro <b>/</b> Outro</span></div>
+  <div class="tools">
+    <button id="motion" aria-label="Pause animation" title="Pause animation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>
+    </button>
+    <button id="lang" lang="zh-Hant">繁體中文</button>
+  </div>
 </header>
 <main>
 <section id="entry">
   <h1 data-t="title"></h1>
   <p data-t="guidance"></p>
   <div id="sources">
-    <div class="modes" role="group" aria-label="Input">
-      <button id="files" aria-pressed="true" data-t="files"></button>
-      <button id="urls" aria-pressed="false" data-t="urls"></button>
+    <div class="input-bar">
+      <div class="modes" role="group" data-label="input">
+        <button id="files" aria-pressed="true" data-t="files"></button>
+        <button id="urls" aria-pressed="false" data-t="urls"></button>
+      </div>
+      <button id="demo" data-t="demo"></button>
     </div>
     <div id="local">
       <input id="picker" type="file" hidden multiple accept=".mp4,.mov,.ts,.webm,.mkv">
       <button id="drop">
+        <svg viewBox="0 0 72 48" width="72" height="48" fill="none" aria-hidden="true">
+          <g stroke-width="4" stroke-linecap="round">
+            <path d="M6 22v5m8-13v20m8-26v32" stroke="url(#dawn)"/>
+            <path d="M50 9v29m8-24v20m8-12v5" stroke="url(#night)"/>
+            <path d="M36 37V13m-7 7 7-7 7 7" stroke="currentColor" stroke-linejoin="round"/>
+          </g>
+        </svg>
         <strong id="chosen"></strong>
         <span>MP4, MOV, MKV, WebM, TS</span>
       </button>
@@ -34,7 +58,7 @@
     </div>
     <div id="remote" hidden>
       <label for="addresses" data-t="one"></label>
-      <textarea id="addresses" autocorrect="off" spellcheck="false" autocomplete="off" rows="4" placeholder="https://media.example.org/s01e01.m3u8&#10;https://media.example.org/s01e02.m3u8"></textarea>
+      <textarea id="addresses" autocorrect="off" spellcheck="false" autocomplete="off" rows="4" placeholder="https://media.example.org/video-01.m3u8&#10;https://media.example.org/video-02.m3u8"></textarea>
     </div>
     <p class="hint" id="hint"></p>
     <div class="formbar">
@@ -42,25 +66,27 @@
       <input type="text" id="edition" value="S01" maxlength="64" autocomplete="off" spellcheck="false">
       <button class="primary" id="scan" data-t="scan" disabled></button>
     </div>
+    <p class="error" role="alert" id="error"></p>
   </div>
-  <div id="examples"><button id="demo" data-t="demo"></button><span data-t="sample"></span></div>
-  <p class="error" role="alert" id="error"></p>
 </section>
 <section id="busy" hidden>
   <h1 data-t="working"></h1>
-  <progress aria-label="Scanning"></progress>
+  <div class="analyzer" aria-hidden="true"></div>
   <p id="phase" role="status"></p>
 </section>
 <section id="review" hidden>
   <div class="titlebar"><h1 data-t="review"></h1>
     <div class="actions"><button id="back" data-t="restart"></button><button id="save" class="primary" data-t="save"></button></div>
   </div>
-  <div id="tracks" role="group" aria-label="Episodes"></div>
+  <div id="tracks" role="group" data-label="videos"></div>
   <div class="inspect">
     <h2 id="current"></h2>
-    <div class="modes" role="group" aria-label="Frames">
-      <button id="inside" data-t="inside" aria-pressed="true"></button>
-      <button id="outside" data-t="outside" aria-pressed="false"></button>
+    <div class="actions">
+      <button id="compare" aria-pressed="false" data-t="compare"></button>
+      <div class="modes" role="group" data-label="frames">
+        <button id="inside" data-t="inside" aria-pressed="true"></button>
+        <button id="outside" data-t="outside" aria-pressed="false"></button>
+      </div>
     </div>
   </div>
   <div id="cuts"></div>

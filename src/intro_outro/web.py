@@ -9,6 +9,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
+import numpy as np
+
 from . import demo, media, scan
 
 ASSETS = Path(__file__).with_name("static")
@@ -16,6 +18,7 @@ TYPES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/dusk.webp": ("dusk.webp", "image/webp"),
 }
 MAX_BYTES = 12 * 1024**3
 
@@ -50,6 +53,19 @@ def receive(headers, stream, directory, size):
     return batch
 
 
+def waveform(window):
+    """Lightweight preview envelope. Only the two scanned windows have samples."""
+    samples = window.pcm
+    width = max(1, len(samples) // 1024)
+    blocks = samples[: len(samples) // width * width].reshape(-1, width)
+    rms = np.sqrt(np.mean(blocks * blocks, axis=1))
+    return {
+        "start": window.start,
+        "duration": blocks.size / media.RATE,
+        "levels": np.rint(np.minimum(rms, 1) * 65535).astype(int).tolist(),
+    }
+
+
 def preview(report, episodes):
     images = {}
     for row, ep in zip(report["episodes"], episodes):
@@ -62,12 +78,12 @@ def preview(report, episodes):
             if start is None:
                 start, end = result["checks"][0]["audio"]
             frames = []
-            for t in [start + 0.25, end - 0.25, start - 0.25, end + 0.25]:
-                if not 0 <= t < row["duration"]:
+            for t, before in [(start, False), (end, True), (start, True), (end, False)]:
+                if (before and t <= 0) or (not before and t >= row["duration"]):
                     frames.append(None)
                     continue
                 try:
-                    image = media.thumbnail(ep.source, t)
+                    image = media.thumbnail(ep.source, t, before=before)
                     frames.append(base64.b64encode(image).decode("ascii") if image else None)
                 except media.MediaError:
                     frames.append(None)
@@ -108,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+            "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
         )
         self.end_headers()
         self.wfile.write(data)
@@ -158,10 +174,15 @@ class Handler(BaseHTTPRequestHandler):
                 edition = (
                     "demo" if self.path == "/demo" else self.headers.get("X-Edition", "default")
                 )
-                report = scan(batch, edition, self.server.progress)
+                waves = {}
+
+                def collect(video, part, window):
+                    waves.setdefault(video, {})[part] = waveform(window)
+
+                report = scan(batch, edition, self.server.progress, on_window=collect)
                 self.server.progress("Preparing previews")
                 images = preview(report, batch)
-            self.reply(200, {"report": report, "images": images})
+            self.reply(200, {"report": report, "images": images, "waves": waves})
         except media.MediaError as e:
             self.reply(400, {"error": str(e)})
         except (ValueError, OSError, OverflowError, RecursionError):
