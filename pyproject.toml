@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "intro-outro-detector"
+version = "0.1.0"
+description = "Find TV, anime and web series openings and end credits in video files or HLS VOD with audio fingerprints and frame checks."
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.24"]
+keywords = ["tv-series", "anime", "credits-detection", "skip-intro", "intro-detection", "ffmpeg", "hls", "audio-fingerprinting"]
+
+[project.scripts]
+intro-outro = "intro_outro.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/siumiu1968/intro-outro-detector"
+Issues = "https://github.com/siumiu1968/intro-outro-detector/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/intro_outro"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/docs", "/README*.md", "/LICENSE", "/pyproject.toml"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
