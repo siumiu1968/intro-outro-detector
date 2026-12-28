@@ -1,12 +1,15 @@
+<p align="right"><a href="README.md">English</a></p>
+
+<img src="docs/intro-outro-zh.svg" width="100%" alt="Intro / Outro Detector。同一段片頭，第一條影片在 00:08 至 00:48 播放，第二條則在 00:14 至 00:54。">
+
 # Intro / Outro Detector 片頭片尾偵測工具
 
-[English](README.md) · [演算法與時間格式](docs/detection.zh-Hant.md) · [JSON 範例](docs/example.json) · [下載 ZIP](https://github.com/siumiu1968/intro-outro-detector/archive/refs/heads/main.zip)
+為電視劇、紀錄片、錄播課程、網上節目、動畫 OP／ED 和其他長影片找出**跳過片頭、片尾**的時間。只要有兩條或以上含重複片段的影片，就可以先找相似的聲音，再分別核對開始與結束畫面。即使每集開場劇情長度不同，也會用各自的時間軸計算。
 
-將同一季的兩集或以上影片放在一起，找出每集片頭、片尾及工作人員字幕的開始和結束時間。適合電視劇、動畫 OP／ED、紀錄片和網上節目，可讀取本機檔案或 HTTP(S) 與 HLS 隨選串流（M3U8）。
+[試用示範](#第一次試用) · [接入網頁播放器](#接入網頁播放器) · [偵測原理](docs/detection.zh-Hant.md) · [JSON 範例](docs/example.json) · [下載 ZIP](https://github.com/siumiu1968/intro-outro-detector/archive/refs/heads/main.zip)
 
-例如第 1 集播了 8 秒劇情才進片頭，第 2 集則播了 14 秒。工具會分別找出兩集的時間。遇到同一首歌配上不同劇情，畫面檢查會將有疑點的片段交給人手覆核。
-
-![兩集開場長度不同，橙色代表片頭，青綠色代表片尾，下方可核對四個分界畫面](docs/review.png)
+[![測試](https://github.com/siumiu1968/intro-outro-detector/actions/workflows/test.yml/badge.svg)](https://github.com/siumiu1968/intro-outro-detector/actions/workflows/test.yml)
+[![授權](https://img.shields.io/badge/license-MIT-70dfff)](LICENSE)
 
 ## 第一次試用
 
@@ -26,8 +29,15 @@ intro-outro ui
 ```
 
 1. 在瀏覽器右上角選「繁體中文」，再按「試用示範」。程式會在本機產生兩集風景畫面及測試噪音。
-2. 橙色表示片頭，青綠色表示片尾。選取集數，切換「片段內」與「片段外」，比較跳過前後的畫面。
+2. 珊瑚紅為片頭，冰藍為片尾。按「並排比對」可逐條查看四個分界。切換「片段內」與「片段外」，確認跳過前後有沒有漏掉內容。
 3. 按「匯出 JSON」保存結果。完成後在終端按 Ctrl+C 關閉服務。
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/review-zh.webp">
+  <img src="docs/demo-zh.webp" width="100%" alt="本機示範比對兩條影片，珊瑚紅為片頭，冰藍為片尾。每條影片都有四個分界預覽。">
+</picture>
+
+[查看核對畫面的靜態截圖](docs/review-zh.webp)
 
 | 合成示範 | 片頭 | 片尾 |
 |---|---|---|
@@ -38,7 +48,7 @@ intro-outro ui
 
 ## 分析自己的節目
 
-每次選 **2 至 12 集**，建議先選相鄰的 3 集。確保同一季、同一剪輯版本、同一聲軌及同一播放來源。電視播出版及網上版要分開分析。版本名稱只用於記錄，程式無法替你辨別所有剪輯差異。
+每次選 **2 至 12 條不同的影片**，例如幾集電視劇或幾堂有固定開場的錄播課程。請按片頭片尾、剪輯版本和聲軌分組。電視播出版及網上版要分開分析。版本名稱只用於記錄，程式無法替你辨別所有剪輯差異。
 
 | 來源 | 使用方式 |
 |---|---|
@@ -81,9 +91,37 @@ for episode in report["episodes"]:
             print(episode["id"], part, cue["start"], cue["end"])
 ```
 
+## 接入網頁播放器
+
+在自己的後端用命令列或 Python 分析可信的片源。`episodes[].id` 可以使用網站原有的影片短 ID。為不同系列、剪輯及聲軌設定獨立的 `edition`。串流平台、片庫和其他網站都可以讀取同一種 [JSON 報告](docs/example.json)，無需指定平台的帳戶或外掛。
+
+[HTML 影片範例](examples/skip-button.mjs)不依賴框架。將模組複製到專案，讓播放器載入相應的影片，再用 JavaScript 模組執行以下程式。示範只核准測試片 E01 已知的第 8 至 48 秒片頭。
+
+```html
+<video id="player" controls></video>
+<button id="skip" type="button" hidden>跳過片頭</button>
+```
+
+```js
+import { approvedCues, bindSkip } from "./examples/skip-button.mjs";
+
+const report = await (await fetch("./docs/example.json")).json();
+const key = { edition: "demo", id: "E01" };
+const approvals = [{ ...key, part: "opening", start: 8, end: 48 }];
+const video = document.querySelector("#player");
+const button = document.querySelector("#skip");
+const detach = bindSkip(video, button, approvedCues(report, key, approvals), {
+  opening: "跳過片頭", ending: "跳過片尾"
+});
+```
+
+接入自己的網站時，換成實際報告和獨立保存的人手核准紀錄。影片 ID、版本、片段類型和時間都要一致。未核准、時間有變、不能跳至目標位置或仍屬 `review` 的項目不會顯示按鈕。觀眾按下按鈕才會跳過。切換影片前先執行 `detach()`，再綁定下一條影片。其他播放器可單獨使用 `approvedCues`。[查看接入測試](tests/skip-button.test.mjs)
+
 ## 如何判斷
 
-工具先從每集頭尾擷取音訊指紋，找出相同聲音在各集相隔多少秒。再對齊波形，檢查混音或對白差異，最後逐格核對畫面。每集都使用本身的時間軸。預覽圖取自分界前後各 0.25 秒，匯出的是分界時間。
+工具先從每集頭尾擷取音訊指紋，找出相同聲音在各集相隔多少秒。再對齊波形，檢查混音或對白差異，最後逐格核對畫面。片頭和片尾獨立判斷，分別比對片段首尾畫格及聲音分界附近的樣本。其他影片有任何一條不符或缺少證據，該片段就不會獲得建議時間。
+
+每條影片都使用自己的時間軸，波形顯示實際讀取範圍的音量，長片中段會收合。`start` 是片段的第一格，`end` 是跳過後繼續播放的位置。按「片段外」可查看緊鄰分界的畫格。
 
 | 結果 | 處理方式 |
 |---|---|
@@ -95,7 +133,7 @@ for episode in report["episodes"]:
 
 ## 適用範圍
 
-- 影片長度須為 1 至 120 分鐘。頭尾各分析最多 7 分鐘或片長的 45%，取較短者。太遲出現的片頭、換歌及極短台徽都可能漏判。
+- 影片須可定位，片長已知且至少一分鐘。頭尾各分析最多 7 分鐘或片長的 45%，取較短者。太遲出現的片頭、換歌及極短台徽都可能漏判。
 - 重複的上集回顧、贊助商廣告或相同對白可能被誤認。每集名單不同的滾動字幕、不同畫面幀率和混音也可能讓系統保留結果。
 - 聲音比對只能發現混音差異，無法聽懂每句對白。請特別留意特別篇、片尾彩蛋及預告。
 - 只分析第一條視訊及音訊軌道。直播、DRM、登入流程及途中改變剪輯版本的串流不在支援範圍。
@@ -108,7 +146,7 @@ for episode in report["episodes"]:
 
 ## 測試與回報
 
-安裝後在專案目錄執行 `python -m unittest discover -s tests -v`。測試會產生短片頭、長片尾、不同畫面及疊加聲音的樣本，並以本機 HTTP 伺服器實測 HLS。
+安裝後在專案目錄執行 `python -m unittest discover -s tests -v`。測試會產生短片頭、長片尾、不同畫面及疊加聲音的樣本，並以本機 HTTP 伺服器實測 HLS。網頁播放器範例可用 Node.js 20 或以上執行 `node --test tests/skip-button.test.mjs`。
 
 [回報問題](https://github.com/siumiu1968/intro-outro-detector/issues/new)時，請附作業系統、Python 與 FFmpeg 版本、格式、預期分界和去除敏感資料的結果。請勿上傳私人網址、帳號資料或受版權保護的影片。
 
